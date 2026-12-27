@@ -13,6 +13,9 @@ internal class ExoPlaybackStateMapper {
     // 是否正在等待本次缓冲结束
     private var isBuffering = false
 
+    // 当前媒体是否已经通知过控制层开始播放
+    private var isPlaybackStarted = false
+
     // 最近一次输出的控制层状态，用于过滤 Surface 重绑产生的重复首帧事件
     private var lastPlayState: PlayState? = null
 
@@ -38,6 +41,11 @@ internal class ExoPlaybackStateMapper {
                 when {
                     // 暂停状态下即使重新渲染首帧，也不能通知控制层继续播放
                     !isPlaying -> PlayState.STATE_PAUSED
+                    // 首帧通常在就绪之前渲染，首次播放必须输出播放状态，控制层依赖它恢复上次进度和倍速
+                    !isPlaybackStarted -> {
+                        isPlaybackStarted = true
+                        PlayState.STATE_PLAYING
+                    }
                     // 缓冲恢复后沿用原有的缓冲结束状态
                     resumedFromBuffering -> PlayState.STATE_BUFFERING_PLAYING
                     // 非缓冲场景正常进入播放状态
@@ -62,6 +70,7 @@ internal class ExoPlaybackStateMapper {
      */
     fun reset() {
         isBuffering = false
+        isPlaybackStarted = false
         lastPlayState = null
     }
 }

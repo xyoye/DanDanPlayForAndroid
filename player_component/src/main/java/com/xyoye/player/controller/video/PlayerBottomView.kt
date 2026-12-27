@@ -149,6 +149,10 @@ class PlayerBottomView(
             PlayState.STATE_BUFFERING_PAUSED,
             PlayState.STATE_BUFFERING_PLAYING -> {
                 viewBinding.playIv.isSelected = mControlWrapper.isPlaying()
+                // 拖动进度条会停止进度更新，缓冲结束后需要重新启动
+                if (playState == PlayState.STATE_BUFFERING_PLAYING && mControlWrapper.isPlaying()) {
+                    mControlWrapper.startProgress()
+                }
             }
 
             PlayState.STATE_COMPLETED -> {

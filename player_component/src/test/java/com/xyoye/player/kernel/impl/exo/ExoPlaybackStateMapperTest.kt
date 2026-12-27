@@ -55,6 +55,7 @@ class ExoPlaybackStateMapperTest {
     @Test
     fun playingAfterBufferingMapsToBufferingPlaying() {
         val mapper = ExoPlaybackStateMapper()
+        mapper.map(Player.STATE_READY, isPlaying = true)
         mapper.map(Player.STATE_BUFFERING, isPlaying = false)
 
         val playState = mapper.map(Player.STATE_READY, isPlaying = true)
@@ -86,5 +87,37 @@ class ExoPlaybackStateMapperTest {
         val playState = mapper.map(Player.STATE_READY, isPlaying = false)
 
         assertNull(playState)
+    }
+
+    /**
+     * 验证首帧早于就绪状态到达时，首次播放仍进入播放状态。
+     */
+    @Test
+    fun firstFrameBeforeReadyMapsToPlaying() {
+        val mapper = ExoPlaybackStateMapper()
+
+        assertEquals(
+            PlayState.STATE_BUFFERING_PAUSED,
+            mapper.map(Player.STATE_BUFFERING, isPlaying = false)
+        )
+        assertEquals(
+            PlayState.STATE_PLAYING,
+            mapper.map(Player.STATE_READY, isPlaying = true)
+        )
+    }
+
+    /**
+     * 验证重置后，下一个媒体的首次播放重新进入播放状态。
+     */
+    @Test
+    fun firstPlaybackAfterResetMapsToPlaying() {
+        val mapper = ExoPlaybackStateMapper()
+        mapper.map(Player.STATE_READY, isPlaying = true)
+        mapper.reset()
+        mapper.map(Player.STATE_BUFFERING, isPlaying = false)
+
+        val playState = mapper.map(Player.STATE_READY, isPlaying = true)
+
+        assertEquals(PlayState.STATE_PLAYING, playState)
     }
 }

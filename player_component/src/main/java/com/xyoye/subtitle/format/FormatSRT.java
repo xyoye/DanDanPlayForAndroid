@@ -73,15 +73,12 @@ public class FormatSRT implements TimedTextFileFormat {
 				//if its a blank line, ignore it, otherwise...
 				if (!line.isEmpty()){
 					allGood = false;
-					//the first thing should be an increasing number
+					//the first thing should be an increasing number, but files that were cut or merged
+					//skip or repeat some, so the caption is kept whatever its number is
 					try {
-						int num = Integer.parseInt(line);
-						if (num != captionNumber)
-							throw new Exception();
-						else {
-							captionNumber++;
-							allGood = true;
-						}
+						Integer.parseInt(line);
+						captionNumber++;
+						allGood = true;
 					} catch (Exception e) {
 						tto.warnings+= captionNumber + " expected at line " + lineCounter;
 						tto.warnings+= "\n skipping to next line\n\n";
@@ -105,11 +102,12 @@ public class FormatSRT implements TimedTextFileFormat {
 					if (allGood){
 						//we go to next line where the caption text starts
 						lineCounter++;
-						line = br.readLine().trim();
+						line = br.readLine();
 						String text = "";
-						while (!line.isEmpty()){
-							text+=line+"<br />";
-							line = br.readLine().trim();
+						//the last caption may end with the file, without a blank line
+						while (line != null && !line.trim().isEmpty()){
+							text+=line.trim()+"<br />";
+							line = br.readLine();
 							lineCounter++;
 						}
 						caption.content = text;
@@ -122,8 +120,8 @@ public class FormatSRT implements TimedTextFileFormat {
 						tto.captions.put(key, caption);
 					}
 					//we go to next blank
-					while (!line.isEmpty()) {
-						line = br.readLine().trim();
+					while (line != null && !line.trim().isEmpty()) {
+						line = br.readLine();
 						lineCounter++;
 					}
 					caption = new Caption();

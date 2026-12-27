@@ -53,9 +53,6 @@ public class FormatASS implements TimedTextFileFormat {
         Caption caption = new Caption();
         Style style;
 
-        //for the clock timer
-        float timer = 100;
-
         //if the file is .SSA or .ASS
         boolean isASS = false;
 
@@ -105,11 +102,8 @@ public class FormatASS implements TimedTextFileFormat {
                                         tto.warnings += "Script version is older than 4.00, it may produce parsing errors.";
                                 }
 
-                            } else if (line.startsWith("Timer:")) {
-                                String[] time = line.split(":");
-                                if (time.length > 1)
-                                    timer = Float.parseFloat(time[1].trim().replace(',', '.'));
                             }
+                            //"Timer:" is ignored like in libass, many files contain "Timer: 0.0000"
                             //we go to the next line
                             lineCounter++;
                             line = br.readLine().trim();
@@ -191,7 +185,7 @@ public class FormatASS implements TimedTextFileFormat {
                                 //we parse the dialogue
                                 String[] dialogs = line.split(":", 2);
                                 if (dialogs.length > 1) {
-                                    caption = parseDialogueForASS(dialogs[1].trim().split(",", dialogueFormat.length), dialogueFormat, timer, tto);
+                                    caption = parseDialogueForASS(dialogs[1].trim().split(",", dialogueFormat.length), dialogueFormat, tto);
                                     //and save the caption
                                     long key = caption.start.mseconds;
                                     //in case the key is already there, we increase it by a millisecond, since no duplicates are allowed
@@ -508,10 +502,9 @@ public class FormatASS implements TimedTextFileFormat {
      *
      * @param line           the dialogue line without its declaration
      * @param dialogueFormat the list of attributes in this dialogue line
-     * @param timer          % to speed or slow the clock, above 100% span of the subtitles is reduced.
      * @return a new Caption object
      */
-    private Caption parseDialogueForASS(String[] line, String[] dialogueFormat, float timer, TimedTextObject tto) {
+    private Caption parseDialogueForASS(String[] line, String[] dialogueFormat, TimedTextObject tto) {
 
         Caption newCaption = new Caption();
 
@@ -541,11 +534,6 @@ public class FormatASS implements TimedTextFileFormat {
             }
         }
 
-        //timer is applied
-        if (timer != 100) {
-            newCaption.start.mseconds /= (timer / 100);
-            newCaption.end.mseconds /= (timer / 100);
-        }
         return newCaption;
     }
 

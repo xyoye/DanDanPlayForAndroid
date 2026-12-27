@@ -5,8 +5,6 @@ import com.xyoye.subtitle.exception.FatalParsingException
 import com.xyoye.subtitle.format.FormatFactory
 import com.xyoye.subtitle.info.TimedTextObject
 import java.io.File
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Created by xyoye on 2020/12/14.
@@ -38,33 +36,11 @@ class ExternalSubtitleManager {
      */
     private fun findSubtitle(position: Long): MutableList<SubtitleText> {
         val subtitleList = mutableListOf<SubtitleText>()
-        if (mTimedTextObject == null)
-            return subtitleList
+        val captions = mTimedTextObject?.captions
+            ?: return subtitleList
 
-        //字幕初始时间
-        val minMs: Long = mTimedTextObject!!.captions.firstKey()
-        //字幕结束时间
-        val maxMs: Long = mTimedTextObject!!.captions.lastKey()
-
-        //当前进度未达字幕初始时间
-        if (position < minMs || minMs > maxMs)
-            return subtitleList
-
-        //取当前进度前十秒
-        val startMs = max(minMs, position - 10 * 1000L)
-        //取当前进度后十秒
-        val endMs = min(maxMs, position + 10 * 1000L)
-
-        //当字幕与视频不匹配时，进度-10s任然会大于最大进度
-        if (startMs > endMs) {
-            return subtitleList
-        }
-
-        //获取二十秒间所有字幕
-        val subtitleCaptions = mTimedTextObject!!.captions.subMap(startMs, endMs)
-
-        //遍历字幕，取当前时间字幕
-        for (caption in subtitleCaptions.values) {
+        //字幕按开始时间排序，遍历至当前进度，取当前时间字幕
+        for (caption in captions.values) {
             val captionStartMs = caption.start.getMseconds()
             val captionEndMs = caption.end.getMseconds()
 
